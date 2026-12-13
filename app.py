@@ -6,6 +6,7 @@ st.set_page_config(page_title="Personal inflation", page_icon="📈")
 @st.cache_data
 def load_data():
     return pd.read_excel("data/cpi.xlsx")
+
 df = load_data()
 
 def yoy(code):
@@ -63,4 +64,28 @@ else:
     chart = pd.DataFrame({"Percentage points": contributions})
     st.bar_chart(chart)
 
-    st.caption("Source: Statistics South Africa, CPI (P0141), September 2026, year-on-year. Rates are for all urban areas (National) or the Western Cape province.")
+    st.subheader("Allowance check")
+    st.write("Is the money you receive still buying what it did a year ago?")
+
+    a1, a2 = st.columns(2)
+    allowance_then = a1.number_input("Monthly allowance a year ago (rand)", min_value=0, step=100, value=10000)
+    allowance_now = a2.number_input("Monthly allowance now (rand)", min_value=0, step=100, value=10300)
+
+    if allowance_then == 0:
+        st.info("Enter what you received a year ago to see the check.")
+    else:
+        nominal = allowance_now / allowance_then - 1
+        real = (1 + nominal) / (1 + mine) - 1
+        needed = allowance_then * (1 + mine)
+        gap = allowance_now - needed
+
+        b1, b2 = st.columns(2)
+        b1.metric("Change in your allowance", f"{nominal:+.1%}")
+        b2.metric("Change in buying power", f"{real:+.1%}", delta_color="off")
+
+        if gap >= 0:
+            st.success(f"Your allowance is keeping up. To buy what R{allowance_then:,.0f} bought a year ago you need about R{needed:,.0f} now, and you receive R{allowance_now:,.0f}, so you are R{gap:,.0f} a month ahead.")
+        else:
+            st.error(f"Your allowance is falling behind. To buy what R{allowance_then:,.0f} bought a year ago you need about R{needed:,.0f} now, but you receive R{allowance_now:,.0f}, so you are R{-gap:,.0f} a month short.")
+
+    st.caption("Source: Statistics South Africa, CPI (P0141), September 2026, year-on-year. Rates are for all urban areas (National) or the Western Cape province. The allowance check uses your personal inflation rate above.")
