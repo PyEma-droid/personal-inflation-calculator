@@ -1,5 +1,7 @@
 import streamlit as st
 import pandas as pd
+import calendar
+import datetime
 
 st.set_page_config(page_title="Personal inflation", page_icon="📈")
 
@@ -9,9 +11,16 @@ def load_data():
 
 df = load_data()
 
+month_cols = [c for c in df.columns if isinstance(c, str) and c.startswith("MO") and len(c) == 8]
+latest = max(month_cols, key=lambda c: (int(c[4:]), int(c[2:4])))
+year_ago = "MO" + latest[2:4] + str(int(latest[4:]) - 1)
+data_month = f"{calendar.month_name[int(latest[2:4])]} {latest[4:]}"
+today = datetime.date.today()
+months_old = (today.year - int(latest[4:])) * 12 + (today.month - int(latest[2:4]))
+
 def yoy(code):
     row = df[df["H03"] == code].iloc[0]
-    return row["MO092026"] / row["MO092025"] - 1
+    return row[latest] / row[year_ago] - 1
 
 categories = {
     "Headline": ("CPS00000", "CPA00000"),
@@ -28,7 +37,10 @@ presets = {
 }
 
 st.title("What's your inflation rate?")
-st.write("Enter what you spend each month and compare your own inflation rate with the official headline rate (Stats SA, September 2026).")
+st.write(f"Enter what you spend each month and compare your own inflation rate with the official headline rate (Stats SA, {data_month}).")
+
+if months_old >= 3:
+    st.warning(f"This data may be out of date. The latest month in the data file is {data_month}, and newer figures are probably available from Stats SA.")
 
 region_name = st.radio("Region", ["Western Cape", "National"], horizontal=True)
 region = 1 if region_name == "Western Cape" else 0
@@ -88,4 +100,4 @@ else:
         else:
             st.error(f"Your allowance is falling behind. To buy what R{allowance_then:,.0f} bought a year ago you need about R{needed:,.0f} now, but you receive R{allowance_now:,.0f}, so you are R{-gap:,.0f} a month short.")
 
-    st.caption("Source: Statistics South Africa, CPI (P0141), September 2026, year-on-year. Rates are for all urban areas (National) or the Western Cape province. The allowance check uses your personal inflation rate above.")
+    st.caption(f"Source: Statistics South Africa, CPI (P0141), {data_month}, year-on-year. Rates are for all urban areas (National) or the Western Cape province. The allowance check uses your personal inflation rate above.")
