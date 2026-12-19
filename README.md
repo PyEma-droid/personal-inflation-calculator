@@ -1,4 +1,4 @@
-# Personal Inflation Calculator (South Africa)
+# Personal Inflation Calculator (South Africa) **Live app:** https://your-app-link.streamlit.app
 
 A small web app that shows how fast *your own* costs are rising. You enter what you spend each month on food, transport, electricity and rent, and the app calculates a personal inflation rate and compares it with the official headline rate from Statistics South Africa.
 
